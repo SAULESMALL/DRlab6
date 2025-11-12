@@ -1,79 +1,101 @@
-// Import the Express framework to create the server
+// Import the Express framework to create a web server
 import express from 'express';
-const app = express(); // Initialize an Express application
+const app = express(); // Initialize the Express application
+const port = 3000; // Define the port number where the server will listen
 
-// Define the port number the server will listen on
-// Lab uses port 3000 (same as your React app in the lab instructions)
-const port = 3000;
-
-// Import CORS middleware to allow cross-origin requests
+// Import and enable CORS (Cross-Origin Resource Sharing)
+// This allows requests from other domains (useful for frontend-backend communication)
 import cors from 'cors';
-app.use(cors()); // Enable CORS for all routes
+app.use(cors());
 
-// Custom middleware to set headers for all incoming requests
-// Ensures the server allows requests from any origin and supports all methods
-app.use(function(req, res, next) {
-  res.header("Access-Control-Allow-Origin", "*"); // Allow any domain to access
-  res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS"); // Allow these HTTP methods
-  res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept"); // Allow these headers
-  next(); // Move on to the next middleware or route
+// Set custom HTTP headers to handle CORS manually
+// This provides more control over allowed origins, methods, and headers
+app.use(function (req, res, next) {
+  res.header("Access-Control-Allow-Origin", "*"); // Allow all origins
+  res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS"); // Allowed HTTP methods
+  res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept"); // Allowed request headers
+  next(); // Pass control to the next middleware
 });
 
-// Test route to check if the server is running
-// Visiting http://localhost:3000/ will show "Hello World"
+// Import body-parser to parse incoming request bodies
+// It allows Express to read JSON and form data in POST requests
+import bodyParser from 'body-parser';
+app.use(bodyParser.urlencoded({ extended: true })); // Parse URL-encoded data
+app.use(bodyParser.json()); // Parse JSON data
+// Connect to MongoDB Atlas using Mongoose
+import mongoose from 'mongoose';
+mongoose.connect('mongodb+srv://saulesmall7_db_user:<db_admin>@cluster1.tzalbhg.mongodb.net/?appName=Cluster1');
+
+// Define the schema (structure) for a "Movie" document
+// Each movie will include a title, year, and poster field
+const movieSchema = new mongoose.Schema({
+  title: String,
+  year: String,
+  poster: String
+});
+
+// Create a Mongoose model based on the schema
+// This model lets us interact with the "movies" collection in MongoDB
+const movieModel = mongoose.model('Movie', movieSchema);
+
+// Define a simple GET route for the root URL
 app.get('/', (req, res) => {
-    res.send('Hello World');
+  res.send('Hello World'); // Send a response back to the client
 });
 
-// API route to return a list of movies in JSON format
-app.get('/api/movies', (req, res) => {
-    // Create an array of movie objects
-    // Each object contains Title, Year, imdbID, Type, and Poster URL
-    const movies = [
-        {
-            "Title": "Avengers: Infinity War",
-            "Year": "2018",
-            "imdbID": "tt4154756",
-            "Type": "movie",
-            "Poster": "https://example.com/poster1.jpg"
-        },
-        {
-            "Title": "Captain America: Civil War",
-            "Year": "2016",
-            "imdbID": "tt3498820",
-            "Type": "movie",
-            "Poster": "https://example.com/poster2.jpg"
-        },
-        {
-            "Title": "World War Z",
-            "Year": "2013",
-            "imdbID": "tt0816711",
-            "Type": "movie",
-            "Poster": "https://example.com/poster3.jpg"
-        }
-    ];
+// Define a GET endpoint that returns a JSON list of movies
+app.get('/api/movies', async(req, res) => {
+  // const myMovies = [
+  //   {
+  //     "Title": "Avengers: Infinity War (server)",
+  //     "Year": "2018",
+  //     "imdbID": "tt4154756",
+  //     "Type": "movie",
+  //     "Poster": "https://m.media-amazon.com/images/M/MV5BMjMxNjY2MDU1OV5BMl5BanBnXkFtZTgwNzY1MTUwNTM@._V1_SX300.jpg"
+  //   },
+  //   {
+  //     "Title": "Captain America: Civil War (server)",
+  //     "Year": "2016",
+  //     "imdbID": "tt3498820",
+  //     "Type": "movie",
+  //     "Poster": "https://m.media-amazon.com/images/M/MV5BMjQ0MTgyNjAxMV5BMl5BanBnXkFtZTgwNjUzMDkyODE@._V1_SX300.jpg"
+  //   },
+  //   {
+  //     "Title": "World War Z (server)",
+  //     "Year": "2013",
+  //     "imdbID": "tt0816711",
+  //     "Type": "movie",
+  //     "Poster": "https://m.media-amazon.com/images/M/MV5BNDQ4YzFmNzktMmM5ZC00MDZjLTk1OTktNDE2ODE4YjM2MjJjXkEyXkFqcGdeQXVyNTA4NzY1MzY@._V1_SX300.jpg"
+  //   }
+  // ];
 
-    // Send the movie array to the client as JSON
-    // NOTE: Currently using the key 'asdfsdf' which is arbitrary
-    // The React app expects a key like 'myArray' for consistency
-    res.json({ asdfsdf: movies });
+  // Respond with a JSON object containing the movie array
+  const movies = await movieModel.find({});
+  res.json({ myArray: myMovies });
 });
 
-// POST route to handle adding a new movie
-// NOTE: There is a mistake here in the route path
-// 'api.movies' should be '/api/movies' to work properly
-app.post('api.movies', (req, res) => {
-    // Log the request body to the console
-    // Currently, you are not using body-parser or express.json(),
-    // so req.body will be undefined unless you add middleware
-    console.log(req.body);
-
-    // Send a response back to the client confirming receipt
-    res.send('POST request to the movies endpoint');
+app.get('/api/movie/:id', async (req, res) => {
+  const movie = await movieModel.findById(req.params.id);
+      // Send the movie document back as a response
+  res.send(movie);
 });
 
-// Start the server and listen on the specified port
-// Once running, it will log the URL to the console
+// Define a POST endpoint for /api/movies
+// It receives data from the client and logs it to the console
+app.post('/api/movies', async (req, res) => {
+
+     // Extract the title, year, and poster from the request body (sent by the frontend)
+  const { title, year, poster } = req.body;
+
+  const newMovie = new movieModel({ title, year, poster });
+   // Save the new movie document to MongoDB
+  await newMovie.save();
+  console.log( "movie saved");
+    // Respond to the client confirming the movie was created
+  res.status(201).json({ message: 'Movie created successfully', movie: newMovie });
+})
+
+// Start the server and listen for incoming requests on the defined port
 app.listen(port, () => {
-    console.log(`Server is running on http://localhost:${port}`);
+  console.log(`Server is running on http://localhost:${port}`);
 });
